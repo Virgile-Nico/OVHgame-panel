@@ -1,0 +1,63 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+
+    restart: unless-stopped
+
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DOMAIN: ${DOMAIN}
+      JWT_SECRET: ${JWT_SECRET}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+
+      GAMEPANEL_APP_ROOT: /opt/ovh-gamepanel
+      GAMEPANEL_REPOSITORY_URL: https://github.com/ovh/game-panel.git
+      GAMEPANEL_GAMES_NETWORK: gamepanel-games
+
+      DOCKER_SOCKET: /var/run/docker.sock
+      COMPOSE_PROJECT_NAME: ovh-gamepanel
+      TRUST_PROXY: "1"
+
+      APP_INSTANCE_ID: ${APP_INSTANCE_ID}
+      APP_INSTANCE_SECRET: ${APP_INSTANCE_SECRET}
+      TELEMETRY_ENABLED: "false"
+      TELEMETRY_API_BASE_URL: https://db.gamepanel.ovh/
+
+    volumes:
+      - /opt/ovh-gamepanel/data:/data
+      - /opt/ovh-gamepanel/servers:/opt/ovh-gamepanel/servers
+      - /var/run/docker.sock:/var/run/docker.sock
+
+    expose:
+      - "3001"
+
+    networks:
+      - default
+      - games
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_DB_API_BASE_URL: https://db.gamepanel.ovh/
+
+    restart: unless-stopped
+
+    expose:
+      - "8080"
+
+    networks:
+      - default
+
+    depends_on:
+      - backend
+
+networks:
+  games:
+    external: true
+    name: gamepanel-games
